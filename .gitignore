@@ -17,6 +17,9 @@ env/
 # FAQ data file (runtime generated)
 faqs.json
 
+# Log files
+logs/
+
 # IDE
 .vscode/
 .idea/
