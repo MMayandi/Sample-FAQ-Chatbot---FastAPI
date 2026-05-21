@@ -11,19 +11,28 @@ LOG_FORMAT = "%(asctime)s | %(levelname)s | %(message)s"
 LOG_DATEFMT = "%Y-%m-%d %H:%M:%S"
 
 logger = logging.getLogger("faq_chatbot")
-logger.setLevel(logging.INFO)
-
-# Terminal handler — prints logs to the terminal
-stream_handler = logging.StreamHandler(sys.stdout)
-stream_handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt=LOG_DATEFMT))
-logger.addHandler(stream_handler)
+logger.setLevel(logging.DEBUG)
 logger.propagate = False
 
-# File handler — saves logs to a file in the project folder
 os.makedirs("logs", exist_ok=True)
+
+# Terminal handler — shows INFO and above in the terminal
+stream_handler = logging.StreamHandler(sys.stdout)
+stream_handler.setLevel(logging.INFO)
+stream_handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt=LOG_DATEFMT))
+logger.addHandler(stream_handler)
+
+# File handler (app.log) — saves INFO and above logs
 file_handler = logging.FileHandler("logs/app.log")
+file_handler.setLevel(logging.INFO)
 file_handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt=LOG_DATEFMT))
 logger.addHandler(file_handler)
+
+# Debug file handler (debug.log) — saves ALL logs including DEBUG details
+debug_handler = logging.FileHandler("logs/debug.log")
+debug_handler.setLevel(logging.DEBUG)
+debug_handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt=LOG_DATEFMT))
+logger.addHandler(debug_handler)
 
 app = FastAPI(
     title="FAQ Chatbot CRUD API",
@@ -39,20 +48,22 @@ FAQ_FILE = "faqs.json"
 
 def load_faqs() -> list:
     """Load FAQs from the JSON file. Returns an empty list if file doesn't exist."""
+    logger.debug(f"load_faqs() called | checking file: '{FAQ_FILE}'")
     if not os.path.exists(FAQ_FILE):
         logger.warning("FAQs file not found. Returning empty list.")
         return []
     with open(FAQ_FILE, "r") as file:
         data = json.load(file)
-        logger.debug(f"Loaded {len(data)} FAQ(s) from '{FAQ_FILE}'.")
+        logger.debug(f"load_faqs() success | loaded {len(data)} FAQ(s) from '{FAQ_FILE}'")
         return data
 
 
 def save_faqs(faqs: list):
     """Save the current list of FAQs to the JSON file."""
+    logger.debug(f"save_faqs() called | saving {len(faqs)} FAQ(s) to '{FAQ_FILE}'")
     with open(FAQ_FILE, "w") as file:
         json.dump(faqs, file, indent=4)
-    logger.debug(f"Saved {len(faqs)} FAQ(s) to '{FAQ_FILE}'.")
+    logger.debug(f"save_faqs() success | file written successfully")
 
 
 def get_next_id(faqs: list) -> int:
@@ -67,15 +78,19 @@ def resolve_faq(faqs: list, faq_id: Optional[int], question: Optional[str]) -> d
     Find a FAQ by ID or by question text (case-insensitive exact match).
     Returns the FAQ dict or None if not found.
     """
+    logger.debug(f"resolve_faq() called | faq_id: {faq_id} | question: '{question}' | total FAQs: {len(faqs)}")
     if faq_id is not None:
         for faq in faqs:
             if faq["id"] == faq_id:
+                logger.debug(f"resolve_faq() match found by ID | id: {faq_id}")
                 return faq
     elif question is not None:
         question_lower = question.strip().lower()
         for faq in faqs:
             if faq["question"].strip().lower() == question_lower:
+                logger.debug(f"resolve_faq() match found by question | question: '{question}'")
                 return faq
+    logger.debug(f"resolve_faq() no match found | faq_id: {faq_id} | question: '{question}'")
     return None
 
 
